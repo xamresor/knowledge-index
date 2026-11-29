@@ -14,6 +14,11 @@ The single source of truth for the current version is the `VERSION` file. It is 
 
 ## [Unreleased]
 
+- **The server ships its skills (Skills over MCP, 2026-11-29).** `bin/mcp_skills.py`: both transports (`kb-mcp`,
+  `kb-http`) answer `skills/list`, `skills/get`, `resources/list` and `resources/read` on `skill://<name>/...`
+  (extension `io.modelcontextprotocol/skills`, MCP 2026-07-28) and declare `resources` plus the extension in
+  `initialize` and the new `server/discover`. The skills are the folders of `skills/`; a skill's `install/` folder
+  (hooks) is left out. Test: `tests/test_mcp_skills.py`.
 - **Security of the browser sign-in that never ends** (2026-11-26, after an audit of the change below).
   - **The token file is no credential.** `logs/oauth-tokens.json` held the tokens of the login webhook in the
     open; a reader of the file or of a backup could use one as a bearer token and in the password field of

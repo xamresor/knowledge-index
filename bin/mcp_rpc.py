@@ -16,6 +16,7 @@ import time
 from http.server import ThreadingHTTPServer
 
 import kb_core
+import mcp_skills
 
 SUPPORTED_PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_BATCH = 50                      # messages in one batch
@@ -84,9 +85,20 @@ def _handle(msg, call, instructions, extra_tools, extra_calls, on_call, on_initi
             on_initialize()
         return rpc_result(mid, {
             "protocolVersion": proto,
-            "capabilities": {"tools": {}},
+            "capabilities": {"tools": {}, **mcp_skills.capabilities()},
             "serverInfo": {"name": "kb", "version": kb_core.VERSION, "apiContract": kb_core.API_CONTRACT},
             "instructions": instructions()})
+    if method == "server/discover":   # MCP 2026-07-28: what initialize says, without a session
+        return rpc_result(mid, {
+            "supportedVersions": ["2026-07-28", *SUPPORTED_PROTOCOLS],
+            "capabilities": {"tools": {}, **mcp_skills.capabilities()},
+            "serverInfo": {"name": "kb", "version": kb_core.VERSION, "apiContract": kb_core.API_CONTRACT},
+            "instructions": instructions()})
+    if method in ("skills/list", "skills/get", "resources/list", "resources/read"):
+        try:
+            return rpc_result(mid, mcp_skills.handle(method, params))
+        except mcp_skills.SkillError as e:
+            return rpc_error(mid, -32602, str(e))
     if method == "ping":
         return rpc_result(mid, {})
     if method == "tools/list":
